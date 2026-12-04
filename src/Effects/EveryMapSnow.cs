@@ -98,6 +98,7 @@ internal static class EveryMapSnow
 
     internal static bool Suppress(WindChillZone zone)
     {
+        if (NadirWeather.Owns(zone)) return !zone.windActive;
         if (WeatherGrace.Suppress(zone)) return true;
         if (!Excluded) return false;
         zone.windActive = false; zone.localCharacterInsideBounds = zone.observedCharacterInsideBounds = false;
@@ -126,6 +127,7 @@ internal static class ContinuedSnowClock
 {
     private static bool Prefix(WindChillZone __instance)
     {
+        if (NadirWeather.Owns(__instance)) return false;
         if (WeatherGrace.Suppress(__instance)) return false;
         if (RoomWeatherSync.Handles(__instance))
         {
@@ -141,7 +143,7 @@ internal static class ContinuedSnowClock
 [HarmonyPatch(typeof(WindChillZone), "Start")]
 internal static class ContinuedSnowStart
 {
-    private static bool Prefix(WindChillZone __instance) => !EveryMapSnow.IsCreated(__instance);
+    private static bool Prefix(WindChillZone __instance) => !EveryMapSnow.IsCreated(__instance) && !NadirWeather.Owns(__instance);
 }
 
 [HarmonyPatch(typeof(WindChillZone), "FixedUpdate")]

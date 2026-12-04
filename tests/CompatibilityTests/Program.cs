@@ -28,7 +28,7 @@ static void Run(string[] args)
     string version = GameVersionPolicy.Normalize(File.ReadLines(Path.Combine(gameRoot, "version.txt")).First().Trim());
     var baseline = RuntimeCompatibility.Check(version, plugin, managed, core);
     watch.Stop();
-    Require(!baseline.UnverifiedBuild && baseline.PatchDeclarations == 106 && baseline.CheckedMembers > 100,
+    Require(!baseline.UnverifiedBuild && baseline.PatchDeclarations == 112 && baseline.CheckedMembers > 100,
         $"verified baseline passes full preflight (unverified={baseline.UnverifiedBuild}, patches={baseline.PatchDeclarations}, members={baseline.CheckedMembers})");
     Require(!RuntimeCompatibility.Check(version + "--logFile", plugin, managed, core).UnverifiedBuild, "audited packaging suffix is recognized");
     Require(RuntimeCompatibility.Check("3.0.0--logFile", plugin, managed, core).UnverifiedBuild, "older label on the audited assembly is unverified");

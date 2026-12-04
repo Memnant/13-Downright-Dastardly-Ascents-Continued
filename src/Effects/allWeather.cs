@@ -17,7 +17,7 @@ internal static class allWeather
 
     internal static void Apply(WindChillZone zone)
     {
-        if (!Rules.Enabled(20) || applied.TryGetValue(zone, out _)) return;
+        if (!Rules.Enabled(20) || NadirWeather.Owns(zone) || applied.TryGetValue(zone, out _)) return;
         // Bounds is a struct. Mutating a boxed copy of Bounds.size never changes the zone.
         Bounds bounds = zone.windZoneBounds;
         bounds.size += Vector3.one * 3000f;

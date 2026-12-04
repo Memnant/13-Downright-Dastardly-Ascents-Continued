@@ -58,7 +58,7 @@ internal static class CitadelRegression
             Assert(Math.Abs((float)travel.GetValue(rise) - 480f) < .001f, "forced level 15 also changes Citadel");
             stateReset.Invoke(null, null);
 
-            foreach (int level in new[] { 0, 14, 15, 20, -15 })
+            foreach (int level in new[] { 0, 9, 14, 15, 20, -15 })
             {
                 active.SetValue(null, Activator.CreateInstance(mod.GetType("dda.DifficultySnapshot"), Math.Max(0, level), level == -15 ? 1 << 6 : 0, true, true));
                 segmentField.SetValue(map, 6); required.SetValue(rise, Enum.ToObject(required.FieldType, 6));
@@ -67,8 +67,8 @@ internal static class CitadelRegression
                 riseType.GetField("waitForEvent", Flags).SetValue(rise, true);
                 riseType.GetProperty("timeTraveled", Flags).SetValue(rise, 155f);
                 for (int repeat = 0; repeat < 100; repeat++) prefix.Invoke(null, new[] { rise });
-                bool enabled = level >= 15 || level == -15;
-                Assert(Math.Abs((float)travel.GetValue(rise) - (enabled ? 248f : 620f)) < .001f, "Nadir speed stays at exactly 2.5x over repeated frames");
+                float expectedTime = level >= 15 || level == -15 ? 496f : level == 0 ? 620f : 620f / .75f;
+                Assert(Math.Abs((float)travel.GetValue(rise) - expectedTime) < .001f, "native-cap Nadir duration stays stable across repeated frames at tier " + level);
                 Assert((float)wait.GetValue(rise) == 0f && (bool)riseType.GetField("waitForEvent", Flags).GetValue(rise), "Nadir keeps its native soul event and zero additional wait");
                 Assert((float)riseType.GetProperty("timeTraveled", Flags).GetValue(rise) == 155f, "timing override never resets saved/replicated progress");
                 stateReset.Invoke(null, null);

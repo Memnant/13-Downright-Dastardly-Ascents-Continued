@@ -13,7 +13,7 @@ namespace dda;
 public sealed class Plugin : BaseUnityPlugin
 {
     public const string Guid = "13dastardlyascents";
-    public const string Version = "1.5.24";
+    public const string Version = "1.5.28";
     public const string SupportedGame = GameVersionPolicy.VerifiedGame;
     internal static string ActualGameVersion = SupportedGame;
     internal static ManualLogSource Log;
@@ -49,7 +49,7 @@ public sealed class Plugin : BaseUnityPlugin
             cursePunishment = Config.Bind("Settings For Big Lobbies", "Curse Punishment for Ascent 10", true,
                 "天阶 10：队友死亡时，仍存活的玩家承受原模组的团队诅咒惩罚。");
             freeSummitHonor = Config.Bind("Continued Host Options", "Free Summit Honor", false,
-                "续作天阶 9–20：顶峰雕像直接提供童军的荣耀，免收集四颗宝石；后续原版通关流程保留。房主在机场选择，开局固定并随营火保存。官方模式不生效。");
+                "续作天阶 9–20 走天底路线时，顶峰雕像直接提供童军的荣耀，免收集四颗宝石。房主在机场选择，开局固定并随营火保存。");
             harmony = new Harmony(Guid);
             harmony.PatchAll(typeof(Plugin).Assembly);
             Ready = true;
@@ -98,6 +98,8 @@ public sealed class Plugin : BaseUnityPlugin
     private void OnDestroy()
     {
         Ready = false;
+        NadirWeather.Reset();
+        NadirPrecipitation.Release();
         OpeningProtection.Reset();
         WeatherGrace.Reset();
         TornadoRecovery.Reset();
@@ -131,7 +133,7 @@ internal static class EffectDescriptions
         "环境危害更加致命；水母和海岸毒刺每次 40 点毒，不叠加天阶 17。", "规则 0 更严格；队友距离过远会被追击，死亡可连带诅咒。",
         "打开行李箱会受伤，稀有箱子的伤害更高。", "食物、治疗、工具及部分复活效果削弱；滑翔翼持续耗体力 ×1.5。",
         "受到坠落伤害会迅速积累困倦。", "强化风暴、龙卷风与火山岩浆；追赶雾改为毒雾，基础状态增长 ×3（火山炎热、骷髅伤势）。",
-        "城塞倦霾等待 30 秒，上升速度为原版 ×2.5（全程 480 秒）；天底石化雾按原版触发后以 ×2.5 速度上升（全程 248 秒）；熔炉 30/700 秒。", "状态额外惩罚；夜间困倦不自然恢复，白天每秒恢复 2 点（满条按 100 点计）。",
+        "城塞倦霾等待 30 秒，以原版 2.5 倍速度上升，全程 480 秒。天底石化液在灵魂事件后上升，续作 9–14 阶为原版 0.75 倍，启用 15 阶后为 1.25 倍。熔炉等待 30 秒，上升 700 秒。", "状态额外惩罚；夜间困倦不自然恢复，白天每秒恢复 2 点（满条按 100 点计）。",
         "寒冷、困倦增加 30%，炎热增加 50%，中毒增加 75%；20 阶雾沼困倦不加成，水母和海岸毒刺固定 40 点毒。", "追赶雾速度 ×2，等待超过 20 秒启动，覆盖火山与雾沼；雾沼被追上额外增加 2 倍环境困倦。火山/熔炉炎热、雾沼/城塞困倦每秒恢复约 0.33 点，20 阶雾沼约 0.67 点；夜间不恢复。",
         "日照在更多区域施加状态；保留原作者在雪山施加寒冷的规则。", "全图雪暴与额外龙卷风，最终关除外。雾沼追赶雾额外加 2 倍困倦，白天恢复 1/3；雪暴停歇 60–120 秒。开局/续玩缓冲 30 秒，新局无敌 30 秒。"
     };

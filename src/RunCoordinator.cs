@@ -143,6 +143,7 @@ internal static class RunCoordinator
         if (initialize) ResetTimers();
         if (changed)
         {
+            NadirLayout.Refresh(Peak.VoidBiome.instance);
             ContinuedHud.Refresh();
             Plugin.Log.LogInfo($"Continued rules active: role={(IsHost ? "host" : "client")}, actor={PhotonNetwork.LocalPlayer?.ActorNumber ?? 0}, rules={snapshot.Encode()}, fresh={initialize}.");
         }
@@ -178,7 +179,8 @@ internal static class RunCoordinator
             if (PhotonNetwork.InRoom) PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable {
                 [TideSync.RoomKey] = null, [RuleZeroController.RoomKey] = null, [SnowWeatherSync.RoomKey] = null,
                 [SummitHonor.RoomKey] = null, [OpeningProtection.RoomKey] = null, [WeatherGrace.RoomKey] = null,
-                [RoomWeatherSync.WindKey] = null, [RoomWeatherSync.SnowKey] = null, [RoomWeatherSync.RainKey] = null });
+                [RoomWeatherSync.WindKey] = null, [RoomWeatherSync.SnowKey] = null, [RoomWeatherSync.RainKey] = null,
+                [NadirWeather.RoomKey] = null });
         }
     }
 
@@ -192,6 +194,7 @@ internal static class RunCoordinator
     private static void ResetTimers()
     {
         allSun.timeTillNext = 5f;
+        NadirWeather.Reset();
         TideSync.Reset();
         RuleZeroController.Reset();
         SnowWeatherSync.Reset();
@@ -232,6 +235,7 @@ internal sealed class ContinuedNetwork : MonoBehaviourPunCallbacks
     private void LateUpdate() => intenseWinds.EndFrame();
     private void Update()
     {
+        NadirWeather.Tick();
         TideSync.Tick();
         RuleZeroController.Tick();
         OpeningProtection.Tick();

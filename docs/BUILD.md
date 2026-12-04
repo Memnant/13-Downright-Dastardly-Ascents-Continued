@@ -1,6 +1,6 @@
 # 从源码构建
 
-1.5.24 以 **Windows x64、PEAK 3.1.0 / Steam Build 26542162、BepInEx 5** 构建，输出目标为 **.NET Standard 2.1**。下列步骤可以直接使用这一版游戏生成所需的雪暴资源。
+1.5.28 以 **Windows x64、PEAK 3.1.0 / Steam Build 26542162、BepInEx 5** 构建，输出目标为 **.NET Standard 2.1**。下列步骤可以直接使用这一版游戏生成所需的雪暴资源。
 
 ## 准备
 
@@ -35,6 +35,8 @@ python .\tools\extract-native-snow.py --game 'D:\SteamLibrary\steamapps\common\P
 ```
 
 构建产物为 `artifacts/BepInEx/plugins/PeakAscentsContinued/13dda.dll`。`test.ps1` 执行构建、静态补丁目标/成员检查、纯逻辑测试和兼容性拒绝测试，不进入实际地图。后者仅改动项目内的测试副本，模拟缺失接口或原生格式变化，不修改真实游戏程序集。
+
+1.5.28 发布包使用通过天底实测的 DLL。SDK 写入其信息版本的提交后缀 `7544cb9` 是试玩构建时的工作区基线。完整的 1.5.28 源码对应标签 `v1.5.28`，发布文件的 SHA-256 见[测试记录](TESTING.md)。
 
 可选的隔离检查须先退出 PEAK：
 

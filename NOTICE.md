@@ -2,7 +2,7 @@
 
 **原项目**：13 Downright Dastardly Ascents，作者 **pooblives**。
 
-**社区续作**：13 Downright Dastardly Ascents Continued，维护账号 **Memnant**。当前发布版本 **1.5.16**，面向 PEAK **2.4.c / Build 25306743**。
+**社区续作**由 **Memnant** 维护。发布版本和对应的 PEAK 构建见[更新记录](CHANGELOG.md)。
 
 本项目由原 DLL 恢复可维护源码，再进行新版接口、官方天阶隔离、联网/存档、地区效果和可视距离等适配。它不是从原作者公开 Git 仓库直接 fork，亦未声称得到原作者或游戏官方背书。
 

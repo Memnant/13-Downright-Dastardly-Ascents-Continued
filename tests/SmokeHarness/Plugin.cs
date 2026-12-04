@@ -50,6 +50,9 @@ public sealed class SmokeHarness : BaseUnityPlugin
             int patchSaveAssertions = PatchSaveRegression.Run(plugin.GetType().Assembly);
             int game30ExplosionAssertions = Game30ExplosionRegression.Run(plugin.GetType().Assembly);
             int boardingLayoutAssertions = BoardingPassLayoutRegression.Run(plugin.GetType().Assembly);
+            int summitFlareAssertions = SummitFlareRegression.Run(plugin.GetType().Assembly);
+            int nadirLayoutAssertions = NadirLayoutRegression.Run(plugin.GetType().Assembly);
+            int nadirWeatherAssertions = NadirWeatherRegression.Run(plugin.GetType().Assembly);
             success = ready && expected.Length > 0 && missing.Length == 0 && numericAssertions >= 90;
             File.WriteAllText(Path.Combine(Paths.BepInExRootPath, "smoke-result.txt"),
                 (success ? "PASSED_LOAD" : "FAILED_LOAD") + "\nPluginReady=" + ready + "\nDistinctTargets=" + targets.Length + "\nMissingTargets=" + string.Join(",", missing) + "\nTemporaryStatsAssertions=" + numericAssertions + "\nTrackedStatsAssertions=" + trackedAssertions + "\nSyntheticNativeDragAssertions=" + dragAssertions + "\nRecoveryAndReleaseAssertions=" + regressionAssertions + "\nNativeSurfaceAndItemAssertions=" + surfaceAssertions + "\nCitadelParameterAndReadinessAssertions=" + citadelAssertions + "\n" + string.Join("\n", targets));
@@ -72,6 +75,9 @@ public sealed class SmokeHarness : BaseUnityPlugin
             File.AppendAllText(Path.Combine(Paths.BepInExRootPath, "smoke-result.txt"), "\nPatchSaveFixtureAssertions=" + patchSaveAssertions);
             File.AppendAllText(Path.Combine(Paths.BepInExRootPath, "smoke-result.txt"), "\nGame30ExplosionAssertions=" + game30ExplosionAssertions);
             File.AppendAllText(Path.Combine(Paths.BepInExRootPath, "smoke-result.txt"), "\nBoardingLayoutAssertions=" + boardingLayoutAssertions);
+            File.AppendAllText(Path.Combine(Paths.BepInExRootPath, "smoke-result.txt"), "\nSummitFlareAssertions=" + summitFlareAssertions);
+            File.AppendAllText(Path.Combine(Paths.BepInExRootPath, "smoke-result.txt"), "\nNadirLayoutAssertions=" + nadirLayoutAssertions);
+            File.AppendAllText(Path.Combine(Paths.BepInExRootPath, "smoke-result.txt"), "\nNadirWeatherAssertions=" + nadirWeatherAssertions);
             Logger.LogInfo("SMOKE_RESULT=" + success + "; this is a load test only, no gameplay or multiplayer assertions.");
         }
         catch (Exception error)

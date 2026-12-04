@@ -1,6 +1,6 @@
 # 本地生成的原版雪暴资源
 
-`NativeAlpineSnow.bundle` 从开发者的本地 PEAK 安装生成。1.5.24 使用 3.1.0 / Steam Build 26542162。游戏资源归其权利人所有。
+`NativeAlpineSnow.bundle` 从开发者的本地 PEAK 安装生成。1.5.28 使用 3.1.0 / Steam Build 26542162。游戏资源归其权利人所有。
 
 在仓库根目录安装 `requirements-dev.txt` 中的工具，然后运行：
 
