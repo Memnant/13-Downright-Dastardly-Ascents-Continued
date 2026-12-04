@@ -36,7 +36,7 @@ Assert-Hash $candidateSnapshot $sourceHash
 $entries=@()
 $files=@($old)
 if(Test-Path -LiteralPath $config){$files+=$config}
-$files+=@($sidecars.FullName)
+$files+=@($sidecars | ForEach-Object { $_.FullName })
 foreach($file in $files) {
     $relative=$file.Substring($GamePath.Length+1)
     $validated=Safe-GamePath $GamePath $relative

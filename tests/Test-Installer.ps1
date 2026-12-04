@@ -64,6 +64,22 @@ $latestNative=(Get-FileHash -LiteralPath $native).Hash
 $latestRecord=(Get-FileHash -LiteralPath $record).Hash
 & (Join-Path $projectRoot 'tools\restore.ps1') -BackupDirectory $secondBackup.DirectoryName -Apply
 if((Get-FileHash -LiteralPath $native).Hash -ne $latestNative -or (Get-FileHash -LiteralPath $record).Hash -ne $latestRecord) {throw 'Default rollback changed saved progress.'}
+# Fresh BepInEx profiles have no runs directory or prior plugin to back up.
+$freshGame=Join-Path $fixture 'fresh-PEAK'
+$freshCore=Join-Path $freshGame 'BepInEx\core'
+New-Item -ItemType Directory -Path $freshCore -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $core 'Mono.Cecil.dll') -Destination $freshCore
+Copy-Item -LiteralPath (Join-Path $testGame 'version.txt') -Destination $freshGame
+$freshSave=Join-Path $freshGame 'quicksave.peak'
+& (Join-Path $projectRoot 'tools\install.ps1') -GamePath $freshGame -DllPath $candidate -NativeSavePath $freshSave -Apply
+$freshTarget=Join-Path $freshGame 'BepInEx\plugins\PeakAscentsContinued\13dda.dll'
+if((Get-FileHash -LiteralPath $freshTarget).Hash -ne (Get-FileHash -LiteralPath $candidate).Hash){throw 'Fresh install without save metadata failed.'}
+$freshBackup=Get-ChildItem -LiteralPath (Join-Path $projectRoot 'backups') -Filter manifest.json -Recurse -File |
+    Where-Object { (Get-Content -LiteralPath $_.FullName -Raw | ConvertFrom-Json).GamePath -eq $freshGame } | Select-Object -First 1
+$freshManifest=Get-Content -LiteralPath $freshBackup.FullName -Raw | ConvertFrom-Json
+if(-not $freshManifest.Completed -or $freshManifest.Entries.Count -ne 0 -or $freshManifest.NativeSaveExisted){throw 'Unexpected fresh install backup contents.'}
+& (Join-Path $projectRoot 'tools\restore.ps1') -BackupDirectory $freshBackup.DirectoryName -Apply
+if((Test-Path -LiteralPath $freshTarget) -or (Test-Path -LiteralPath $freshSave)){throw 'Fresh install rollback left a plugin or created a save.'}
 # Manifest traversal must be rejected before any file mutation.
 . (Join-Path $projectRoot 'tools\install-common.ps1')
 $rejected=$false
