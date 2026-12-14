@@ -1,6 +1,8 @@
 using HarmonyLib;
 using Peak;
+using Peak.Network;
 using UnityEngine;
+using Zorro.UI.Modal;
 
 namespace dda;
 
@@ -52,10 +54,52 @@ internal static class ContinuedQuicksave
     }
 }
 
+[HarmonyPatch(typeof(MainMenuMainPage), "ContinueFromQuicksaveClicked")]
+internal static class ContinuedResumeClick
+{
+    private static bool Prefix()
+    {
+        // A second click while entering a room is ignored by PEAK. Do not disturb
+        // that operation or start a run while validating the menu's cached save.
+        if (NetworkingUtilities.EnteringRoom) return false;
+        var run = Quicksave.SavedRun;
+        if (RunSaveStore.CanResume(run.runId, run.ascent)) return true;
+        ContinuedResume.Cancel();
+        return false;
+    }
+}
+
 [HarmonyPatch(typeof(Quicksave), "LoadSavedGameScene")]
 internal static class ContinuedResume
 {
-    private static bool Prefix() => RunSaveStore.PrepareResume(Quicksave.SavedRunId, Quicksave.SavedRun.ascent);
+    private static bool Prefix()
+    {
+        if (RunSaveStore.PrepareResume(Quicksave.SavedRunId, Quicksave.SavedRun.ascent)) return true;
+        Cancel();
+        return false;
+    }
+
+    internal static void Cancel()
+    {
+        bool pendingHost = Quicksave.ShouldUseSaveData && NetworkingUtilities.EnteringRoom;
+        Quicksave.ShouldUseSaveData = false;
+        NetworkingUtilities.EnteringRoom = false;
+        // OnLobbyCreated sets HostState immediately before loading. PEAK's default
+        // state leaves the pending Steam lobby. Never disconnect an active room.
+        try
+        {
+            if (pendingHost && !Photon.Pun.PhotonNetwork.InRoom && GameHandler.Instance != null &&
+                NetworkConnector.CurrentConnectionState is HostState)
+                NetworkConnector.ChangeConnectionState<DefaultConnectionState>();
+        }
+        catch (System.Exception error) { Plugin.Log.LogWarning("Could not leave pending resume lobby: " + error.Message); }
+        try
+        {
+            Modal.OpenModal(new DefaultHeaderModalOption("13DDA Continued", RunCoordinator.Notice),
+                new ModalButtonsOption(new[] { new ModalButtonsOption.Option("OK", null) }));
+        }
+        catch (System.Exception error) { Plugin.Log.LogWarning("Could not display resume notice: " + error.Message); }
+    }
 }
 
 [HarmonyPatch(typeof(Character), "ReviveCharacter")]

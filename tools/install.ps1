@@ -2,11 +2,12 @@ param([string]$GamePath='D:\Steam\steamapps\common\PEAK',[string]$DllPath,[switc
     [string]$NativeSavePath=(Join-Path $env:USERPROFILE 'AppData\LocalLow\LandCrab\PEAK\quicksave.peak'))
 . (Join-Path $PSScriptRoot 'install-common.ps1')
 $projectRoot=Split-Path $PSScriptRoot -Parent
-$GamePath=[IO.Path]::GetFullPath($GamePath).TrimEnd('\')
+$GamePath=(Resolve-InstallPath $GamePath).TrimEnd('\')
 if(-not $DllPath) {
     $DllPath=Join-Path $projectRoot 'BepInEx\plugins\PeakAscentsContinued\13dda.dll'
     if(-not(Test-Path -LiteralPath $DllPath)) { $DllPath=Join-Path $projectRoot 'artifacts\BepInEx\plugins\PeakAscentsContinued\13dda.dll' }
 }
+$DllPath=Resolve-InstallPath $DllPath
 $gameVersion=(Get-Content -LiteralPath (Join-Path $GamePath 'version.txt') -TotalCount 1).Trim()
 if($gameVersion -cmatch '^(3\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))--logFile$') { $gameVersion=$Matches[1] }
 $versionPart=0
@@ -14,14 +15,14 @@ if($gameVersion -cnotmatch '^3\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' -or -not [int
 if($gameVersion -notin '3.0.1','3.1.0') {Write-Warning "PEAK $gameVersion is unverified. Runtime interface checks must pass; gameplay, networking and save bugs are still possible."}
 Add-Type -LiteralPath (Join-Path $GamePath 'BepInEx\core\Mono.Cecil.dll')
 $sourceIds=@(Plugin-Ids $DllPath)
-if($sourceIds.Count -ne 1 -or $sourceIds[0].Guid -ne '13dastardlyascents' -or $sourceIds[0].Version -ne '1.5.28') {throw 'Unexpected source plugin identity/version.'}
+if($sourceIds.Count -ne 1 -or $sourceIds[0].Guid -ne '13dastardlyascents' -or $sourceIds[0].Version -ne '1.5.29') {throw 'Unexpected source plugin identity/version.'}
 $targetRelative='BepInEx\plugins\PeakAscentsContinued\13dda.dll'
 $target=Safe-GamePath $GamePath $targetRelative
 $configRelative='BepInEx\config\13dastardlyascents.cfg'
 $config=Safe-GamePath $GamePath $configRelative
 $sidecarRoot=Safe-GamePath $GamePath 'BepInEx\config\13dda-continued\runs'
-$sidecars=@(Get-ChildItem -LiteralPath $sidecarRoot -File -ErrorAction SilentlyContinue | Where-Object {$_.Name -match '^[0-9a-f]{32}\.json(\.bak)?$'})
-$NativeSavePath=[IO.Path]::GetFullPath($NativeSavePath)
+$sidecars=@(Get-RunMetadata $sidecarRoot)
+$NativeSavePath=Resolve-InstallPath $NativeSavePath
 $old=@(Find-InstalledMod $GamePath)
 if((Test-Path -LiteralPath $target) -and $target -notin $old){throw 'Target path contains another plugin; refusing to overwrite it.'}
 $sourceHash=(Get-FileHash -LiteralPath $DllPath -Algorithm SHA256).Hash
@@ -70,5 +71,5 @@ $installed=@(Find-InstalledMod $GamePath)
 if($installed.Count -ne 1 -or $installed[0] -ne $target){throw 'Unexpected duplicate plugin after installation; see backup manifest.'}
 $manifest.Completed=$true
 $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding UTF8
-Write-Output "Installed Continued 1.5.28. Verified backup (including saved-run metadata): $backup"
+Write-Output "Installed Continued 1.5.29. Verified backup (including saved-run metadata): $backup"
 Write-Output "Restore with tools/restore.ps1 -BackupDirectory `"$backup`" -Apply"

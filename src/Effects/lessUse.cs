@@ -6,26 +6,12 @@ namespace dda;
 [HarmonyPatch(typeof(Action_ReduceUses), "ReduceUsesRPC")]
 internal static class lessUse
 {
-	internal static bool Prefix(Action_ReduceUses __instance)
-	{
-		if (!(Rules.Enabled(12))) return true;
-		OptionableIntItemData data = ((ItemActionBase)__instance).item.GetData<OptionableIntItemData>(DataEntryKey.ItemUses);
-		if (data.HasData && data.Value > 0)
-		{
-			if ((Rules.Enabled(12)) && data.Value >= 2)
-			{
-				data.Value--;
-			}
-			data.Value--;
-			if (((ItemActionBase)__instance).item.totalUses > 0)
-			{
-				((ItemActionBase)__instance).item.SetUseRemainingPercentage((float)data.Value / (float)((ItemActionBase)__instance).item.totalUses);
-			}
-			if (data.Value == 0 && __instance.consumeOnFullyUsed && (bool)((ItemActionBase)__instance).character && ((ItemActionBase)__instance).character.IsLocal && ((ItemActionBase)__instance).character.data.currentItem == ((ItemActionBase)__instance).item)
-			{
-				((ItemActionBase)__instance).item.StartCoroutine(((ItemActionBase)__instance).item.ConsumeDelayed());
-			}
-		}
-		return false;
-	}
+    private static void Prefix(Action_ReduceUses __instance)
+    {
+        if (!Rules.Enabled(12)) return;
+
+        // Reserve the final use for the native RPC. RunAction handles consumption once on the owner.
+        var uses = __instance.item.GetData<OptionableIntItemData>(DataEntryKey.ItemUses);
+        if (uses.HasData && uses.Value >= 2) uses.Value--;
+    }
 }

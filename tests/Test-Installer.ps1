@@ -23,6 +23,28 @@ $oldHash=(Get-FileHash -LiteralPath $old -Algorithm SHA256).Hash
 $configHash=(Get-FileHash -LiteralPath $config -Algorithm SHA256).Hash
 $candidate=Join-Path $projectRoot 'artifacts\BepInEx\plugins\PeakAscentsContinued\13dda.dll'
 $target=Join-Path $testGame 'BepInEx\plugins\PeakAscentsContinued\13dda.dll'
+$install=Join-Path $projectRoot 'tools\install.ps1'
+$restore=Join-Path $projectRoot 'tools\restore.ps1'
+# A hidden DLL is still enumerated by the loader. Never leave a second plugin.
+$oldAttributes=[IO.File]::GetAttributes($old)
+try {
+    [IO.File]::SetAttributes($old,$oldAttributes -bor [IO.FileAttributes]::Hidden)
+    $hiddenRejected=$false
+    try { & $install -GamePath $testGame -DllPath $candidate -NativeSavePath $native -Apply }
+    catch {
+        if($_.Exception.Message -notlike '*Hidden Continued DLL*' -or -not $_.Exception.Message.Contains($old)) {throw}
+        $hiddenRejected=$true
+    }
+    if(-not $hiddenRejected -or -not [IO.File]::Exists($old) -or [IO.File]::Exists($target)) {throw 'Hidden plugin was not rejected before installation.'}
+} finally { [IO.File]::SetAttributes($old,$oldAttributes) }
+$oldFolder=Split-Path $old -Parent
+$folderAttributes=[IO.File]::GetAttributes($oldFolder)
+try {
+    [IO.File]::SetAttributes($oldFolder,$folderAttributes -bor [IO.FileAttributes]::Hidden)
+    . (Join-Path $projectRoot 'tools\install-common.ps1')
+    $found=@(Find-InstalledMod $testGame)
+    if($found.Count -ne 1 -or $found[0] -ne $old) {throw 'Missed a renamed plugin inside a hidden folder.'}
+} finally { [IO.File]::SetAttributes($oldFolder,$folderAttributes) }
 & (Join-Path $projectRoot 'tools\install.ps1') -GamePath $testGame -DllPath $candidate -NativeSavePath $native
 if(-not(Test-Path -LiteralPath $old) -or (Test-Path -LiteralPath $target)){throw 'Preview mutated plugins.'}
 '3.0.1' | Set-Content -LiteralPath (Join-Path $testGame 'version.txt') -Encoding UTF8
@@ -39,7 +61,11 @@ foreach ($unsupported in @('2.6.a','4.0.0','3.00.0','3.0.a','3.0.01','3.01.0','3
     if(-not $versionRejected -or -not(Test-Path -LiteralPath $old) -or (Test-Path -LiteralPath $target)){throw 'Unsupported version was not rejected before mutation.'}
 }
 '3.0.1--logFile' | Set-Content -LiteralPath (Join-Path $testGame 'version.txt') -Encoding UTF8
-& (Join-Path $projectRoot 'tools\install.ps1') -GamePath $testGame -DllPath $candidate -NativeSavePath $native -Apply
+# Set-Location alone does not change [Environment]::CurrentDirectory.
+Push-Location -LiteralPath $fixture
+try {
+    & $install -GamePath '.\PEAK' -DllPath (Resolve-Path -LiteralPath $candidate -Relative) -NativeSavePath '.\userdata\quicksave.peak' -Apply
+} finally { Pop-Location }
 if(Test-Path -LiteralPath $old){throw 'Old renamed DLL would still load.'}
 if((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $candidate -Algorithm SHA256).Hash){throw 'Candidate differs after install.'}
 $backup=Get-ChildItem -LiteralPath (Join-Path $projectRoot 'backups') -Filter manifest.json -Recurse -File |
@@ -48,7 +74,33 @@ if(-not $backup){throw 'Missing backup manifest.'}
 'edited config after install' | Set-Content -LiteralPath $config -Encoding UTF8
 'native checkpoint after upgrade' | Set-Content -LiteralPath $native -Encoding UTF8
 'schema 2 sidecar after upgrade' | Set-Content -LiteralPath $record -Encoding UTF8
-& (Join-Path $projectRoot 'tools\restore.ps1') -BackupDirectory $backup.DirectoryName -RestoreSaves -NativeSavePath $native -Apply
+$extraRecord="$record.bak"
+'sidecar backup after upgrade' | Set-Content -LiteralPath $extraRecord -Encoding UTF8
+$before=@{}
+foreach($path in $native,$record,$extraRecord,$target,$config) { $before[$path]=(Get-FileHash -LiteralPath $path).Hash }
+foreach($blocked in $native,$record) {
+    # Allow backup and hashing but force a sharing violation during commit.
+    $lock=[IO.File]::Open($blocked,'Open','Read','Read')
+    $message=$null
+    try { & $restore -BackupDirectory $backup.DirectoryName -RestoreSaves -NativeSavePath $native -Apply | Out-Null }
+    catch { $message=$_.Exception.Message }
+    finally { $lock.Dispose() }
+    if($message -notmatch 'All changes rolled back\. Current saves preserved at: (.+)$') {throw "Missing rollback or recovery path on locked file: $message"}
+    $recovery=$Matches[1]
+    foreach($path in $native,$record,$extraRecord) {
+        $copy=Join-Path $recovery (Split-Path $path -Leaf)
+        if((Get-FileHash -LiteralPath $copy).Hash -ne $before[$path]) {throw "Recovery file differs: $copy"}
+    }
+    foreach($path in $before.Keys) {
+        if((Get-FileHash -LiteralPath $path).Hash -ne $before[$path]) { throw "Interrupted rollback changed $path" }
+    }
+    if([IO.File]::Exists($old) -or (Get-ChildItem -LiteralPath $fixture -Force -Recurse -File -Filter '.13dda-*')) { throw 'Rollback left duplicate or temporary files.' }
+}
+Push-Location -LiteralPath $fixture
+try {
+    & $restore -BackupDirectory (Resolve-Path -LiteralPath $backup.DirectoryName -Relative) -RestoreSaves -NativeSavePath '.\userdata\quicksave.peak' -Apply
+} finally { Pop-Location }
+if(Test-Path -LiteralPath $extraRecord) {throw 'Explicit save rollback retained a record not present at installation.'}
 if((Get-FileHash -LiteralPath $native).Hash -ne $nativeHash -or (Get-FileHash -LiteralPath $record).Hash -ne $recordHash) {throw 'Native save and sidecar pair failed to restore.'}
 if((Get-FileHash -LiteralPath $old -Algorithm SHA256).Hash -ne $oldHash){throw 'Old DLL failed to restore.'}
 if((Get-FileHash -LiteralPath $config -Algorithm SHA256).Hash -ne $configHash){throw 'Original config failed to restore.'}
@@ -85,6 +137,6 @@ if((Test-Path -LiteralPath $freshTarget) -or (Test-Path -LiteralPath $freshSave)
 $rejected=$false
 try { $null=Safe-GamePath $testGame '..\outside.dll' } catch { $rejected=$true }
 if(-not $rejected){throw 'Traversal not rejected.'}
-[PSCustomObject]@{Status='PASSED_INSTALL_RESTORE_FIXTURE';PluginSHA256=(Get-FileHash -LiteralPath $candidate).Hash;Fixture=$fixture;RealGameModified=$false;NumericPatchPreviewAccepted=$true;OtherVersionsRejectedBeforeMutation=$true;RenamedDllFound=$true;PreviewReadOnly=$true;HashesRestored=$true;NewConfigEditPreserved=$true;NativeAndSidecarPairRestored=$true;DefaultRollbackPreservesProgress=$true;PathTraversalRejected=$true} |
+[PSCustomObject]@{Status='PASSED_INSTALL_RESTORE_FIXTURE';PluginSHA256=(Get-FileHash -LiteralPath $candidate).Hash;Fixture=$fixture;RealGameModified=$false;NumericPatchPreviewAccepted=$true;OtherVersionsRejectedBeforeMutation=$true;RenamedDllFound=$true;PreviewReadOnly=$true;HashesRestored=$true;NewConfigEditPreserved=$true;NativeAndSidecarPairRestored=$true;DefaultRollbackPreservesProgress=$true;PathTraversalRejected=$true;HiddenDllRejected=$true;RelativePathsResolved=$true;LockedNativeRolledBack=$true;LockedRecordRolledBack=$true;RecoveryCopiesVerified=$true} |
     ConvertTo-Json | Set-Content -LiteralPath (Join-Path $projectRoot 'artifacts\installer-tests.json') -Encoding UTF8
 Write-Output 'Installer/restore fixture passed; the actual game was not modified.'

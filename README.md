@@ -6,18 +6,20 @@
 
 | 项目 | 当前版本 |
 |---|---|
-| 插件 | **1.5.28（PEAK 3.1.0 候选版）**，DLL 文件名 `13dda.dll` |
+| 插件 | **1.5.29（PEAK 3.1.0 预发布版）**，DLL 文件名 `13dda.dll` |
 | 允许尝试加载 | **PEAK 3.x 数字版本**。本次构建与测试使用 3.1.0 / Steam Build 26542162 |
 | 加载器 | BepInEx 5，实际检查环境为 5.4.23.3 |
 | 天阶 | 官方 7、8 保持；独立选择续作 9–20，逐阶累加 |
 | 联机 | 所有 PC 参与者安装相同游戏及模组版本；不支持混入主机版玩家 |
 | 授权状态 | **公开源码；原作者的再许可授权尚未确认，未统一声明 MIT/GPL**，见 [授权说明](LICENSING.md) |
 
+**1.5.29 修复了存档回退和续玩异常。** 9 阶蜱虫会等待角色加载再附着，12 阶物品用尽只触发一次消耗，16 阶毒和孢子的跌倒概率按游戏时间计算。安装器也会检查隐藏插件，并按当前 PowerShell 目录解析相对路径。
+
 **1.5.28 更新了续作天阶 9–20 的天底路线。** 唤醒童军领队的灵魂后，满 2 分钟下暴雨，露天攀爬打滑，腾空时会被雨往下压。满 3 分钟雨转暴风雪，每阵刮 15–25 秒，停 30–90 秒。岩棚下能躲雨雪，近处岩壁的背风面也能避开雪暴的推力和寒冷。
 
 天底浮石中心的水平间距比原版增加 6%，上下高差增加 10%。石化液以原版速度的 0.75 倍（9–14 阶）或 1.25 倍（15–20 阶）升至终点门下方 4 米。如果选择从山顶撤离，可以点燃自带的信号棒呼叫直升机。
 
-[下载 1.5.28 安装包](https://github.com/Memnant/13-Downright-Dastardly-Ascents-Continued/releases/download/v1.5.28/13-Downright-Dastardly-Ascents-Continued-1.5.28-PEAK-3.x.zip) · [更新说明](CHANGELOG.md) · [兼容范围](docs/COMPATIBILITY.md) · [详细数值](docs/EFFECTS.md) · [构建说明](docs/BUILD.md) · [1.5.28 测试](docs/TESTING.md)
+[下载 1.5.29 安装包](https://github.com/Memnant/13-Downright-Dastardly-Ascents-Continued/releases/download/v1.5.29/13-Downright-Dastardly-Ascents-Continued-1.5.29-PEAK-3.x.zip) · [更新说明](CHANGELOG.md) · [兼容范围](docs/COMPATIBILITY.md) · [详细数值](docs/EFFECTS.md) · [构建说明](docs/BUILD.md) · [1.5.29 测试](docs/TESTING.md)
 
 **在官方登机证上选难度。** 房主从自己已解锁的最高官方天阶再按一次上调箭头，就能进入续作天阶 9，继续按可选到 20。票面用一句话说明本阶效果。右侧“启程”下方可切换“免宝石通关”。
 
@@ -81,8 +83,8 @@
 
 ## 安装与选择难度
 
-1. 安装 PC 版 PEAK 3.x 和 BepInEx 5，退出游戏。1.5.28 使用 PEAK 3.1.0 构建，其他 3.x 数字版本继续执行启动接口检查。
-2. 下载 [1.5.28 安装包](https://github.com/Memnant/13-Downright-Dastardly-Ascents-Continued/releases/download/v1.5.28/13-Downright-Dastardly-Ascents-Continued-1.5.28-PEAK-3.x.zip)，解压到游戏插件目录以外。
+1. 安装 PC 版 PEAK 3.x 和 BepInEx 5，退出游戏。1.5.29 使用 PEAK 3.1.0 构建，其他 3.x 数字版本继续执行启动接口检查。
+2. 下载 [1.5.29 安装包](https://github.com/Memnant/13-Downright-Dastardly-Ascents-Continued/releases/download/v1.5.29/13-Downright-Dastardly-Ascents-Continued-1.5.29-PEAK-3.x.zip)，解压到游戏插件目录以外。
 3. 使用下列脚本，`GamePath` 替换成自己的 PEAK 游戏目录。第一条只预览，第二条先备份再安装。
 
 ```powershell
@@ -94,7 +96,9 @@
 
 插件 GUID 保持为 `13dastardlyascents`，因此原模组与 Continued **只能加载一份**。安装器识别同 GUID 的旧 DLL，即使旧文件改过名字也会备份处理。手动安装时，把旧 DLL 移到 `BepInEx/plugins` 之外，再将新版放入 `BepInEx/plugins/PeakAscentsContinued/13dda.dll`；不要在 plugins 内放备份。
 
-多人扩展挑战要求全员安装 **Continued 1.5.28 和相同游戏版本**。房主调整等级或免宝石开关后，队员从登机证查看同步状态。使用模组管理器时，须安装到实际启用的配置档案目录。
+如果安装器提示旧 DLL 被隐藏，请按提示确认文件路径，取消该文件的隐藏属性，再重新预览。
+
+多人扩展挑战要求全员安装 **Continued 1.5.29 和相同游戏版本**。房主调整等级或免宝石开关后，队员从登机证查看同步状态。使用模组管理器时，须安装到实际启用的配置档案目录。
 
 仍在 PEAK 2.6 的玩家使用 [1.5.21](https://github.com/Memnant/13-Downright-Dastardly-Ascents-Continued/releases/tag/v1.5.21)，2.5.a 使用 1.5.19，2.4.c 使用 1.5.16。
 
@@ -118,15 +122,15 @@
 .\tools\restore.ps1 -BackupDirectory '.\backups\install-实际时间及编号' -Apply
 ```
 
-默认回退 DLL 和配置、保留当前进度。回退 DLL 不会回退游戏：1.5.21 面向 PEAK 2.6，不能作为 3.0 的回退兼容版。旧版未必能读取新版生成的侧存档；需要将进度也回到安装前时，给第二条命令加 `-RestoreSaves`，恢复成对备份的原生/侧存档，并另存回退前的当前存档。
+默认回退 DLL 和配置、保留当前进度。回退 DLL 不会回退游戏：1.5.21 面向 PEAK 2.6，不能作为 3.0 的回退兼容版。1.5.28 无法读取 1.5.29 新写的侧存档。需要同时恢复安装前的进度时，给第二条命令加 `-RestoreSaves`。脚本会先另存当前进度，校验备份后再成对恢复原生档和模组记录。若替换失败，脚本会尝试撤销本次改动，并提示备份位置。
 
 ## 源码、构建与验证
 
-运行时 C# 源码对应标签 `v1.5.28`。开发者可以从自己的 PEAK 3.1.0 安装提取雪暴资源并编译 DLL，玩家安装 Release 包即可。[构建步骤](docs/BUILD.md)
+1.5.29 的源码对应 [标签 `v1.5.29`](https://github.com/Memnant/13-Downright-Dastardly-Ascents-Continued/tree/v1.5.29)。开发者可以从自己的 PEAK 3.1.0 安装提取雪暴资源并编译 DLL，玩家使用安装包即可。[构建步骤](docs/BUILD.md)
 
-在 WilIsland 天底用同一块岩台对照了暴雨对攀爬、跳跃的影响，以及暴风雪在露天和岩棚下对寒冷值的影响。另行检查了阵雪停歇、石化液封顶和山顶信号棒撤离。[1.5.28 测试结果](docs/TESTING.md) · [1.5.24 登机证和战斗测试](docs/TESTING-1.5.24.md)
+[1.5.29 回归测试](docs/TESTING.md)覆盖安装、回退、续玩和天阶效果。上一版在 WilIsland 天底用同一块岩台对照了暴雨对攀爬、跳跃的影响，以及暴风雪在露天和岩棚下对寒冷值的影响。另行检查了阵雪停歇、石化液封顶和山顶信号棒撤离。[1.5.28 测试结果](docs/TESTING-1.5.28.md) · [1.5.24 登机证和战斗测试](docs/TESTING-1.5.24.md)
 
-本版按项目惯例发布为候选版。真实双客户端通关、晚加入、房主迁移、完整营火往返及第三方整合包仍待玩家验证。
+本版为预发布版。真实双客户端通关、晚加入、房主迁移、完整营火往返及第三方整合包仍待玩家验证。
 
 ## 致谢与贡献者
 

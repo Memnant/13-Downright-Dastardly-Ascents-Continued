@@ -1,4 +1,17 @@
 $ErrorActionPreference='Stop'
+function Resolve-InstallPath([string]$Path) {
+    if([string]::IsNullOrWhiteSpace($Path)) { throw 'A filesystem path is required.' }
+    # Set-Location can leave the process working directory on another drive.
+    $provider=$null
+    $drive=$null
+    $resolved=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path,[ref]$provider,[ref]$drive)
+    if($provider.Name -ne 'FileSystem') { throw "Expected a filesystem path: $Path" }
+    return $resolved
+}
+function Get-RunMetadata([string]$Directory) {
+    if(-not (Test-Path -LiteralPath $Directory)) { return }
+    Get-ChildItem -LiteralPath $Directory -File -Force | Where-Object { $_.Name -match '^[0-9a-f]{32}\.json(\.bak)?$' }
+}
 function Assert-PeakClosed {
     if(Get-Process PEAK -ErrorAction SilentlyContinue) { throw 'PEAK is running. Close it before changing plugins.' }
 }
@@ -32,9 +45,10 @@ function Plugin-Ids([string]$Path) {
 function Find-InstalledMod([string]$GamePath) {
     $plugins=Safe-GamePath $GamePath 'BepInEx\plugins'
     if(-not(Test-Path -LiteralPath $plugins)){return}
-    foreach($file in Get-ChildItem -LiteralPath $plugins -Filter '*.dll' -Recurse -File) {
+    foreach($file in Get-ChildItem -LiteralPath $plugins -Filter '*.dll' -Recurse -File -Force) {
         $ids=@(Plugin-Ids $file.FullName)
         if(@($ids | Where-Object Guid -eq '13dastardlyascents').Count) {
+            if($file.Attributes -band [IO.FileAttributes]::Hidden) { throw "Hidden Continued DLL detected. Unhide it and repeat the preview: $($file.FullName)" }
             if($ids.Count -ne 1) { throw "Mod is bundled with other plugins in $($file.FullName); manual separation required." }
             $file.FullName
         }

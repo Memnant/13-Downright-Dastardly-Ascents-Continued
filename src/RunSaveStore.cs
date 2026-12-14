@@ -60,30 +60,43 @@ internal static class RunSaveStore
         Plugin.Log.LogInfo($"Saved Continued checkpoint: {id:N}, segment={record.checkpointSegment}, tide={phase?.ToString("R") ?? "off"}.");
     }
 
+    // Run the same checks before creating a lobby and again at scene load. The latter
+    // may happen much later, after a region change or a multiplayer confirmation.
+    private static (Guid id, DifficultySnapshot snapshot, double phase, bool legacy) ReadResume(string runId, int officialAscent)
+    {
+        if (!Guid.TryParse(runId, out Guid id) || id == Guid.Empty) throw new InvalidDataException("Invalid native run ID.");
+        if (officialAscent < -1 || officialAscent > 8) throw new InvalidDataException("Legacy out-of-range ascents cannot be automatically migrated.");
+        string json;
+        try { json = File.ReadAllText(Location(id)); }
+        catch (FileNotFoundException) { return (id, DifficultySnapshot.Official, 0, false); }
+        catch (DirectoryNotFoundException) { return (id, DifficultySnapshot.Official, 0, false); }
+        var record = SavedRuleRecord.FromJson(json);
+        if (record == null || !record.TryRead(id, Plugin.ActualGameVersion, Plugin.Version, out var snapshot))
+            throw new InvalidDataException("Incompatible or damaged Continued run metadata.");
+        if (snapshot.IsExtended && officialAscent != 8) throw new InvalidDataException("Extended metadata requires official Ascent 8 as its base.");
+        byte[] nativeBytes = File.ReadAllBytes(Quicksave.SaveFile.FullName);
+        if (WireJson.Decode<NativeFile>(Encoding.UTF8.GetString(nativeBytes))?.version != GameVersionPolicy.NativeSaveVersion)
+            throw new InvalidDataException("Unsupported native checkpoint format; save was preserved.");
+        if (record.schema == SavedRuleRecord.CurrentSchema &&
+            !string.Equals(record.nativeSaveHash, Hash(nativeBytes), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Continued metadata belongs to a different checkpoint; native save was preserved.");
+        return (id, snapshot, record.tidePhase ?? 0, record.schema == 1);
+    }
+
+    internal static bool CanResume(string runId, int officialAscent)
+    {
+        try { ReadResume(runId, officialAscent); return true; }
+        catch (Exception error) { return RejectResume(error); }
+    }
+
     internal static bool PrepareResume(string runId, int officialAscent)
     {
+        bool applying = false;
         try
         {
-            if (!Guid.TryParse(runId, out Guid id) || id == Guid.Empty) throw new InvalidDataException("Invalid native run ID.");
-            if (officialAscent < -1 || officialAscent > 8) throw new InvalidDataException("Legacy out-of-range ascents cannot be automatically migrated.");
-            string path = Location(id);
-            var snapshot = DifficultySnapshot.Official;
-            double phase = 0;
-            if (File.Exists(path))
-            {
-                var record = SavedRuleRecord.FromJson(File.ReadAllText(path));
-                if (record == null || !record.TryRead(id, Plugin.ActualGameVersion, Plugin.Version, out snapshot))
-                    throw new InvalidDataException("Incompatible or damaged Continued run metadata.");
-                if (snapshot.IsExtended && officialAscent != 8) throw new InvalidDataException("Extended metadata requires official Ascent 8 as its base.");
-                byte[] nativeBytes = File.ReadAllBytes(Quicksave.SaveFile.FullName);
-                if (WireJson.Decode<NativeFile>(Encoding.UTF8.GetString(nativeBytes))?.version != GameVersionPolicy.NativeSaveVersion)
-                    throw new InvalidDataException("Unsupported native checkpoint format; save was preserved.");
-                if (record.schema == SavedRuleRecord.CurrentSchema &&
-                    !string.Equals(record.nativeSaveHash, Hash(nativeBytes), StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("Continued metadata belongs to a different checkpoint; native save was preserved.");
-                phase = record.tidePhase ?? 0;
-                if (record.schema == 1) Plugin.Log.LogInfo("Migrated 1.5.0 rules in memory; missing lava phase starts at zero for everyone. Original metadata remains until the next checkpoint.");
-            }
+            var (id, snapshot, phase, legacy) = ReadResume(runId, officialAscent);
+            if (legacy) Plugin.Log.LogInfo("Migrated 1.5.0 rules in memory; missing lava phase starts at zero for everyone. Original metadata remains until the next checkpoint.");
+            applying = true;
             RunCoordinator.Begin(snapshot, fresh: true);
             RunCoordinator.ResumePrepared = true;
             OpeningProtection.DisableForResume();
@@ -96,9 +109,19 @@ internal static class RunSaveStore
         }
         catch (Exception error)
         {
-            RunCoordinator.Notice = "续作存档信息无法读取或不匹配当前营火；已取消加载，原存档保留。";
-            Plugin.Log.LogError(RunCoordinator.Notice + " " + error.Message);
-            return false;
+            if (applying)
+            {
+                try { RunCoordinator.ReturnToAirport(); }
+                catch (Exception cleanup) { Plugin.Log.LogWarning("Failed to reset resume state: " + cleanup.Message); }
+            }
+            return RejectResume(error);
         }
+    }
+
+    private static bool RejectResume(Exception error)
+    {
+        RunCoordinator.Notice = "无法读取续作存档或存档与当前营火不匹配。已取消加载，原存档保留。";
+        Plugin.Log.LogError(RunCoordinator.Notice + " " + error.Message);
+        return false;
     }
 }

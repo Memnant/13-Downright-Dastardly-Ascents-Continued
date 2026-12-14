@@ -63,7 +63,9 @@ internal static class SwampFogRegression
             Set(recipient,"currentStatuses",new float[20]); Set(recipient,"currentIncrementalStatuses",new float[20]); Set(recipient,"currentDecrementalStatuses",new float[20]);
             var refsField=AccessTools.Field(charType,"refs"); var refs=Activator.CreateInstance(refsField.FieldType); Set(refs,"afflictions",recipient); refsField.SetValue(character,refs);
             var orb=root.AddComponent(orbType); orbInstance.SetValue(null,orb); Set(orb,"speed",.4f); Set(orb,"maxWaitTime",1000f);
-            var sphereType=AccessTools.TypeByName("FogSphere"); var renderer=root.AddComponent<MeshRenderer>(); var sphere=root.AddComponent(sphereType);
+            // SetFogOrigin toggles the sphere object. Keep the mock scout and map on the inactive parent.
+            var sphereRoot=Child(root,"swamp fog sphere",Vector3.zero); sphereRoot.SetActive(false);
+            var sphereType=AccessTools.TypeByName("FogSphere"); var renderer=sphereRoot.AddComponent<MeshRenderer>(); var sphere=sphereRoot.AddComponent(sphereType);
             Set(sphere,"rend",renderer); Set(orb,"sphere",sphere);
             var originType=AccessTools.TypeByName("FogSphereOrigin"); var origins=Array.CreateInstance(originType,4);
             for(int i=0;i<4;i++) { var origin=Child(root,"origin"+i,new Vector3(0,800,1960)).AddComponent(originType); origins.SetValue(origin,i);
@@ -93,7 +95,8 @@ internal static class SwampFogRegression
                 Assert(enabled ? (float)Get(orb,"currentSize")>800 && (float)Get(orb,"currentSize")<900 : (float)Get(orb,"currentSize")==10000,
                     "only tier 18 enables swamp geometry built from its field and campfire");
                 if(!enabled) continue;
-                Assert((Vector3)Get(sphere,"fogPoint")==exit.transform.position,"fog ends at actual swamp exit campfire");
+                Assert(sphereRoot.activeSelf && !root.activeSelf && (Vector3)Get(sphere,"fogPoint")==exit.transform.position,
+                    "fog targets the swamp exit campfire without activating the scout");
                 Set(orb,"currentWaitTime",20f); Assert(!(bool)timeToMove.Invoke(orb,null),"new swamp chase waits strictly beyond twenty seconds");
                 Set(orb,"currentWaitTime",20.01f); Assert((bool)timeToMove.Invoke(orb,null),"new swamp chase starts after wait");
                 Set(orb,"isMoving",true); float before=(float)Get(orb,"currentSize"); update.Invoke(orb,null);
@@ -143,7 +146,7 @@ internal static class SwampFogRegression
             Assert(!properties.HasColor("_FogtintColor") && properties.GetFloat("FixtureUnrelated")==321,"reset restores originally absent tint without adding a permanent material override");
             Assert(!properties.HasFloat("_DistanceVisibilityOffset") && !properties.HasFloat("_DistanceVisibilitysoftness"),"reset removes distance overrides when the original block had none");
             Select(20);biome.SetValue(segments.GetValue(3),Enum.ToObject(biome.FieldType,8));Set(map,"currentSegment",4);biome.SetValue(segments.GetValue(4),Enum.ToObject(biome.FieldType,8));initialize.Invoke(orb,new object[]{4});
-            Assert((bool)Get(orb,"hasArrived") && !root.activeSelf,"Citadel checkpoint uses native chasing-fog shutdown");
+            Assert((bool)Get(orb,"hasArrived") && !sphereRoot.activeSelf && !root.activeSelf,"Citadel checkpoint uses native chasing-fog shutdown");
             fogTick.Invoke(sphere,null);renderer.GetPropertyBlock(properties);
             Assert(!properties.HasFloat("_DistanceVisibilityOffset") && !properties.HasFloat("_DistanceVisibilitysoftness"),"Citadel with a Swamp biome tag retains its own native rendering distance");
             return checks;

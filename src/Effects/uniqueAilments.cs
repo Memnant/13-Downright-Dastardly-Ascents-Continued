@@ -38,7 +38,8 @@ internal static class uniqueAilments
         if (!Rules.Enabled(16)) return;
         float poison = __instance.GetCurrentStatus(CharacterAfflictions.STATUSTYPE.Poison);
         float spores = __instance.GetCurrentStatus(CharacterAfflictions.STATUSTYPE.Spores);
-        if ((poison > 0.02f || spores > 0.02f) && UnityEngine.Random.Range((poison + spores) * 2000f * Time.deltaTime, 2000f * Time.deltaTime) > 1999f * Time.deltaTime)
+        double chance = AilmentFallPolicy.Chance(poison, spores, Time.deltaTime);
+        if (chance >= 1 || (chance > 0 && UnityEngine.Random.value < chance))
             c.Fall(0.1f, 0f);
         if (__instance.GetCurrentStatus(CharacterAfflictions.STATUSTYPE.Injury) > 0.02f)
             __instance.AddStatus(CharacterAfflictions.STATUSTYPE.Injury, 0.00033333f * Time.deltaTime);

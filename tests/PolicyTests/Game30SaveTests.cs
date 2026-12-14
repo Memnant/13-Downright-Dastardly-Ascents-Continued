@@ -45,6 +45,12 @@ internal static class Game30SaveTests
             }
             copy.modVersion = "1.5.23"; copy.gameVersion = "3.1.0";
             check(!copy.TryRead(id, "3.0.1", "1.5.23", out _), "game-version downgrade across minor versions is rejected");
+            copy.modVersion = "1.5.28";
+            check(copy.TryRead(id, "3.1.0", "1.5.29", out var upgraded) && upgraded.Encode() == rules.Encode(),
+                "1.5.29 preserves 1.5.28 checkpoint rules");
+            copy.modVersion = "1.5.29";
+            check(copy.TryRead(id, "3.1.0", "1.5.29", out _) && !copy.TryRead(id, "3.1.0", "1.5.28", out _),
+                "only compatible readers can load a new checkpoint");
             copy.gameVersion = "2.6.a"; copy.modVersion = "1.5.21";
             check(!copy.TryRead(id, "3.0.1", "1.5.23", out _), "old map-pool save is not relabelled as a 3.x save");
             copy.gameVersion = "3.0.0"; copy.modVersion = "1.5.22"; copy.nativeSaveHash = "bad";
